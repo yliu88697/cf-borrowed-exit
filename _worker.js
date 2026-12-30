@@ -88,11 +88,13 @@ export default {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     server.accept();
+    try { server.binaryType = 'arraybuffer'; } catch (e) {}
     let remoteSocket = null;
     let headerParsed = false;
     server.addEventListener('message', async (event) => {
       try {
-        const chunk = new Uint8Array(event.data);
+        const raw = event.data instanceof Blob ? await event.data.arrayBuffer() : event.data;
+        const chunk = typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw);
         if (!headerParsed) {
           headerParsed = true;
           const parsed = parseHeader(chunk, uuid);
